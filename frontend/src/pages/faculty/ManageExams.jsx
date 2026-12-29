@@ -52,7 +52,18 @@ const ManageExams = () => {
       setDeleteTarget(null);
     } catch (err) {
       console.error(err);
-      addToast('Failed to delete examination', 'error');
+      addToast(err.response?.data?.message || 'Failed to delete examination', 'error');
+    }
+  };
+
+  const handlePublishExam = async (exam) => {
+    try {
+      const res = await facultyService.publishExam(exam.id);
+      addToast(`"${exam.title}" is now published for students!`, 'success');
+      setExams((prev) => prev.map((e) => (e.id === exam.id ? res.data : e)));
+    } catch (err) {
+      console.error(err);
+      addToast(err.response?.data?.message || 'Failed to publish examination', 'error');
     }
   };
 
@@ -93,8 +104,8 @@ const ManageExams = () => {
           marginBottom: '1.5rem',
         }}
       >
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
-          {['ALL', 'DRAFT', 'SCHEDULED', 'ONGOING', 'COMPLETED'].map((st) => (
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+          {['ALL', 'DRAFT', 'SCHEDULED', 'PUBLISHED', 'ACTIVE', 'COMPLETED'].map((st) => (
             <button
               key={st}
               onClick={() => setStatusFilter(st)}
@@ -179,11 +190,21 @@ const ManageExams = () => {
                     <Award size={14} color="#10B981" /> Total Marks: <strong>{exam.totalMarks}</strong>
                   </span>
                   <span>Pass Threshold: <strong>{exam.passingPercentage}%</strong></span>
+                  <span>Questions: <strong>{exam.questionCount ?? 0}</strong></span>
                 </div>
               </div>
 
               {/* Action Buttons */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexShrink: 0 }}>
+                {exam.status === 'DRAFT' && (
+                  <button
+                    onClick={() => handlePublishExam(exam)}
+                    className="btn btn-success btn-sm"
+                    title="Publish exam so students can see it"
+                  >
+                    Publish
+                  </button>
+                )}
                 <button
                   onClick={() => navigate(`/faculty/exams/${exam.id}/questions`)}
                   className="btn btn-secondary btn-sm"

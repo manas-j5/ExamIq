@@ -64,9 +64,11 @@ export const studentService = {
 // Faculty Services
 export const facultyService = {
   getDashboard: () => api.get('/faculty/dashboard'),
+  getSubjects: () => api.get('/faculty/subjects'),
   getExams: () => api.get('/faculty/exams'),
   createExam: (data) => api.post('/faculty/exams', data),
   updateExam: (id, data) => api.put(`/faculty/exams/${id}`, data),
+  publishExam: (id) => api.put(`/faculty/exams/${id}/publish`),
   deleteExam: (id) => api.delete(`/faculty/exams/${id}`),
   getQuestions: (subjectId) => api.get('/faculty/questions', { params: { subjectId } }),
   createQuestion: (data) => api.post('/faculty/questions', data),

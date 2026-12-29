@@ -62,6 +62,10 @@ public class ExamAttemptService {
             return buildAttemptResponse(attempt, exam);
         }
 
+        if (examQuestionRepository.countByExamId(examId) == 0) {
+            throw new IllegalStateException("This exam has no questions attached yet. Please contact your faculty.");
+        }
+
         // Create new attempt
         ExamAttempt attempt = new ExamAttempt();
         attempt.setExam(exam);
@@ -164,6 +168,7 @@ public class ExamAttemptService {
             map.put("submitted", a.isSubmitted());
             map.put("submittedAt", a.getSubmittedAt());
             if (a.getResult() != null) {
+                map.put("resultId", a.getResult().getId());
                 map.put("marksObtained", a.getResult().getMarksObtained());
                 map.put("totalMarks", a.getResult().getTotalMarks());
                 map.put("percentage", a.getResult().getPercentage());

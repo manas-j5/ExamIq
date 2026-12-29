@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { facultyService, adminService } from '../../services/api';
+import { facultyService } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import Modal from '../../components/Modal';
 import Badge from '../../components/Badge';
@@ -11,6 +11,7 @@ import {
   Trash2,
   CheckCircle,
   BookOpen,
+  Sparkles,
 } from 'lucide-react';
 
 const QuestionBank = () => {
@@ -48,7 +49,7 @@ const QuestionBank = () => {
 
   const fetchSubjects = async () => {
     try {
-      const res = await adminService.getSubjects();
+      const res = await facultyService.getSubjects();
       setSubjects(res.data);
     } catch (err) {
       console.error(err);
@@ -110,18 +111,39 @@ const QuestionBank = () => {
     setIsModalOpen(true);
   };
 
+  const handleFillDemoQuestion = () => {
+    setFormData((prev) => ({
+      ...prev,
+      subjectId: prev.subjectId || (subjects[0]?.id ? String(subjects[0].id) : ''),
+      questionText: 'Which HTTP status code indicates a newly created resource in REST APIs?',
+      optionA: '200 OK',
+      optionB: '201 Created',
+      optionC: '400 Bad Request',
+      optionD: '404 Not Found',
+      correctOption: 'B',
+      marks: 5,
+      difficulty: 'EASY',
+      explanation: '201 Created indicates that the request has succeeded and led to the creation of a resource.',
+    }));
+  };
+
   const handleSaveQuestion = async (e) => {
     e.preventDefault();
-    if (!formData.questionText || !formData.optionA || !formData.optionB) {
-      addToast('Please provide question text and at least options A and B', 'warning');
+    if (!formData.questionText || !formData.optionA || !formData.optionB || !formData.optionC || !formData.optionD) {
+      addToast('Please provide question text and all four options (A, B, C, D)', 'warning');
       return;
     }
 
     try {
       const payload = {
-        ...formData,
-        subjectId: formData.subjectId ? parseInt(formData.subjectId) : null,
-        marks: parseInt(formData.marks),
+        text: formData.questionText.trim(),
+        optionA: formData.optionA.trim(),
+        optionB: formData.optionB.trim(),
+        optionC: formData.optionC.trim(),
+        optionD: formData.optionD.trim(),
+        correctOption: formData.correctOption,
+        marks: parseInt(formData.marks, 10),
+        subjectId: formData.subjectId ? parseInt(formData.subjectId, 10) : null,
       };
 
       if (editingQuestion) {
@@ -135,7 +157,7 @@ const QuestionBank = () => {
       fetchQuestions(selectedSubject);
     } catch (err) {
       console.error(err);
-      addToast('Failed to save question', 'error');
+      addToast(err.response?.data?.message || 'Failed to save question', 'error');
     }
   };
 
@@ -377,23 +399,25 @@ const QuestionBank = () => {
               />
             </div>
             <div className="form-group">
-              <label className="form-label">Option C</label>
+              <label className="form-label">Option C *</label>
               <input
                 type="text"
                 className="form-input"
                 placeholder="Option C description"
                 value={formData.optionC}
                 onChange={(e) => setFormData({ ...formData, optionC: e.target.value })}
+                required
               />
             </div>
             <div className="form-group">
-              <label className="form-label">Option D</label>
+              <label className="form-label">Option D *</label>
               <input
                 type="text"
                 className="form-input"
                 placeholder="Option D description"
                 value={formData.optionD}
                 onChange={(e) => setFormData({ ...formData, optionD: e.target.value })}
+                required
               />
             </div>
           </div>
@@ -437,17 +461,29 @@ const QuestionBank = () => {
             />
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1.5rem' }}>
-            <button
-              type="button"
-              onClick={() => setIsModalOpen(false)}
-              className="btn btn-secondary"
-            >
-              Cancel
-            </button>
-            <button type="submit" className="btn btn-primary">
-              {editingQuestion ? 'Update Question' : 'Save Question'}
-            </button>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1.5rem' }}>
+            {!editingQuestion ? (
+              <button
+                type="button"
+                onClick={handleFillDemoQuestion}
+                className="btn btn-secondary btn-sm"
+                style={{ gap: '0.4rem', color: '#818CF8' }}
+              >
+                <Sparkles size={14} /> Fill Demo Question
+              </button>
+            ) : <span />}
+            <div style={{ display: 'flex', gap: '0.75rem' }}>
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(false)}
+                className="btn btn-secondary"
+              >
+                Cancel
+              </button>
+              <button type="submit" className="btn btn-primary">
+                {editingQuestion ? 'Update Question' : 'Save Question'}
+              </button>
+            </div>
           </div>
         </form>
       </Modal>

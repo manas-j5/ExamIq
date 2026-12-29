@@ -62,7 +62,7 @@ const ExamQuestionsManager = () => {
       setAssignedQuestions(res.data);
     } catch (err) {
       console.error(err);
-      addToast('Failed to add question to exam', 'error');
+      addToast(err.response?.data?.message || 'Failed to add question to exam', 'error');
     }
   };
 
@@ -182,7 +182,7 @@ const ExamQuestionsManager = () => {
                     <span className="badge badge-secondary">{q.difficulty || 'MEDIUM'}</span>
                   </div>
                   <h4 style={{ fontSize: '1rem', fontWeight: '500', color: '#FFF' }}>
-                    {q.questionText}
+                    {q.questionText || q.text}
                   </h4>
                 </div>
 
@@ -236,7 +236,7 @@ const ExamQuestionsManager = () => {
                       <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{q.subjectCode || 'General'}</span>
                       <span style={{ fontSize: '0.75rem', color: '#10B981' }}>{q.marks || 1} Marks</span>
                     </div>
-                    <div style={{ fontSize: '0.9rem', color: '#E5E7EB' }}>{q.questionText}</div>
+                    <div style={{ fontSize: '0.9rem', color: '#E5E7EB' }}>{q.questionText || q.text}</div>
                   </div>
 
                   <button

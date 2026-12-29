@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: com.exam.integration.AuthIntegrationTest
+-------------------------------------------------------------------------------
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 15.72 s -- in com.exam.integration.AuthIntegrationTest

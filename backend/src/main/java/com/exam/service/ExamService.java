@@ -79,8 +79,8 @@ public class ExamService {
             throw new IllegalArgumentException("You can only edit your own exams");
         }
 
-        if (exam.getStatus() != ExamStatus.DRAFT) {
-            throw new IllegalStateException("Only draft exams can be edited");
+        if (exam.getStatus() == ExamStatus.COMPLETED || exam.getStatus() == ExamStatus.CANCELLED) {
+            throw new IllegalStateException("Completed or cancelled exams cannot be edited");
         }
 
         Subject subject = subjectRepository.findById(request.getSubjectId())
@@ -120,8 +120,9 @@ public class ExamService {
         if (!exam.getFaculty().getId().equals(facultyId)) {
             throw new IllegalArgumentException("You can only publish your own exams");
         }
-        if (exam.getStartTime() == null || exam.getEndTime() == null) {
-            throw new IllegalArgumentException("Set start and end times before publishing");
+        if (exam.getStartTime() != null && exam.getEndTime() != null
+                && exam.getEndTime().isBefore(exam.getStartTime())) {
+            throw new IllegalArgumentException("End time cannot be before start time");
         }
         if (examQuestionRepository.countByExamId(examId) == 0) {
             throw new IllegalArgumentException("Add at least one question before publishing");
@@ -212,9 +213,51 @@ public class ExamService {
                 .map(a -> a.getStudent().getId())
                 .distinct()
                 .count();
+        long totalSubmissions = facultyExams.stream()
+                .flatMap(e -> examAttemptRepository.findByExamId(e.getId()).stream())
+                .filter(ExamAttempt::isSubmitted)
+                .count();
         stats.put("totalStudents", totalStudents);
+        stats.put("totalSubmissions", totalSubmissions);
+        stats.put("totalQuestions", questionRepository.findByCreatedById(facultyId).size());
 
         return stats;
+    }
+
+    @Transactional
+    public ExamQuestion addQuestionToExam(Long examId, Long questionId, Integer orderIndex, Long facultyId) {
+        Exam exam = examRepository.findById(examId)
+                .orElseThrow(() -> new IllegalArgumentException("Exam not found"));
+        if (!exam.getFaculty().getId().equals(facultyId)) {
+            throw new IllegalArgumentException("You can only modify your own exams");
+        }
+        Question question = questionRepository.findById(questionId)
+                .orElseThrow(() -> new IllegalArgumentException("Question not found"));
+
+        if (examQuestionRepository.existsByExamIdAndQuestionId(examId, questionId)) {
+            throw new IllegalStateException("Question is already added to this exam");
+        }
+
+        int nextOrder = orderIndex != null ? orderIndex : (int) examQuestionRepository.countByExamId(examId) + 1;
+        ExamQuestion eq = new ExamQuestion();
+        eq.setExam(exam);
+        eq.setQuestion(question);
+        eq.setQuestionOrder(nextOrder);
+        return examQuestionRepository.save(eq);
+    }
+
+    @Transactional
+    public void removeQuestionFromExam(Long examId, Long questionId, Long facultyId) {
+        Exam exam = examRepository.findById(examId)
+                .orElseThrow(() -> new IllegalArgumentException("Exam not found"));
+        if (!exam.getFaculty().getId().equals(facultyId)) {
+            throw new IllegalArgumentException("You can only modify your own exams");
+        }
+        examQuestionRepository.deleteByExamIdAndQuestionId(examId, questionId);
+    }
+
+    public long countQuestionsForExam(Long examId) {
+        return examQuestionRepository.countByExamId(examId);
     }
 
     private void addQuestionsToExam(Exam exam, List<Long> questionIds) {

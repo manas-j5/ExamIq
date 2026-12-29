@@ -87,7 +87,7 @@ const ExamPortal = () => {
 
   // Timer Tick
   useEffect(() => {
-    if (loading || remainingSeconds <= 0) return;
+    if (loading) return;
 
     timerRef.current = setInterval(() => {
       setRemainingSeconds((prev) => {
@@ -101,7 +101,7 @@ const ExamPortal = () => {
     }, 1000);
 
     return () => clearInterval(timerRef.current);
-  }, [loading, remainingSeconds]);
+  }, [loading]);
 
   // Anti-Cheating: Tab Switch & Window Blur Listeners
   const recordViolation = useCallback(async (type, details) => {
@@ -165,9 +165,11 @@ const ExamPortal = () => {
         attemptId: attempt.id,
         questionId: currentQ.id,
         selectedOption: optionKey,
+        markedForReview: !!reviews[currentQ.id],
       });
     } catch (err) {
       console.error('Failed to auto-save answer:', err);
+      addToast('Failed to auto-save answer. Please check connection.', 'error');
     }
   };
 
@@ -184,16 +186,29 @@ const ExamPortal = () => {
         attemptId: attempt.id,
         questionId: currentQ.id,
         selectedOption: null,
+        markedForReview: !!reviews[currentQ.id],
       });
     } catch (err) {
       console.error('Failed to clear answer:', err);
     }
   };
 
-  const handleToggleReview = () => {
+  const handleToggleReview = async () => {
     const currentQ = questions[currentIndex];
-    if (!currentQ) return;
-    setReviews((prev) => ({ ...prev, [currentQ.id]: !prev[currentQ.id] }));
+    if (!currentQ || submitting) return;
+    const nextReview = !reviews[currentQ.id];
+    setReviews((prev) => ({ ...prev, [currentQ.id]: nextReview }));
+
+    try {
+      await studentService.saveAnswer({
+        attemptId: attempt.id,
+        questionId: currentQ.id,
+        selectedOption: answers[currentQ.id] || null,
+        markedForReview: nextReview,
+      });
+    } catch (err) {
+      console.error('Failed to persist review flag:', err);
+    }
   };
 
   const handleAutoSubmit = (reason) => {

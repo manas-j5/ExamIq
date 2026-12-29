@@ -38,7 +38,7 @@ public class User {
     private Role role = Role.STUDENT;
 
     @Column(nullable = false)
-    private boolean active = true;
+    private boolean active = false;
 
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;

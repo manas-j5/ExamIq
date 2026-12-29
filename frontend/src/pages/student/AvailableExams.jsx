@@ -107,18 +107,45 @@ const AvailableExams = () => {
                   <Award size={14} color="#10B981" />
                   <span>Marks: <strong>{exam.totalMarks}</strong></span>
                 </div>
-                <div style={{ gridColumn: 'span 2', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                  Passing criteria: {exam.passingPercentage}%
+                <div style={{ gridColumn: 'span 2', display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                  <span>Passing criteria: {exam.passingPercentage}%</span>
+                  <span>Questions: <strong>{exam.totalQuestions ?? 0}</strong></span>
                 </div>
               </div>
 
-              <button
-                onClick={() => navigate(`/student/exam/${exam.id}/instructions`)}
-                className="btn btn-primary"
-                style={{ width: '100%', gap: '0.5rem' }}
-              >
-                <Play size={16} /> Instructions & Begin
-              </button>
+              {exam.submitted ? (
+                <button
+                  onClick={() => navigate(exam.resultId ? `/student/results/${exam.resultId}` : '/student/results')}
+                  className="btn btn-secondary"
+                  style={{ width: '100%', gap: '0.5rem', color: '#10B981', borderColor: 'rgba(16, 185, 129, 0.4)' }}
+                >
+                  Submitted • View Result ({exam.marksObtained ?? 0}/{exam.totalMarksObtained ?? exam.totalMarks})
+                </button>
+              ) : exam.status === 'COMPLETED' ? (
+                <button
+                  disabled
+                  className="btn btn-secondary"
+                  style={{ width: '100%', opacity: 0.6, cursor: 'not-allowed' }}
+                >
+                  Exam Concluded
+                </button>
+              ) : exam.totalQuestions === 0 ? (
+                <button
+                  disabled
+                  className="btn btn-secondary"
+                  style={{ width: '100%', opacity: 0.6, cursor: 'not-allowed' }}
+                >
+                  Questions Pending
+                </button>
+              ) : (
+                <button
+                  onClick={() => navigate(`/student/exam/${exam.id}/instructions`)}
+                  className="btn btn-primary"
+                  style={{ width: '100%', gap: '0.5rem' }}
+                >
+                  <Play size={16} /> Instructions & Begin
+                </button>
+              )}
             </div>
           ))}
         </div>

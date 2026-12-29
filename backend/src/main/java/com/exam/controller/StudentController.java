@@ -117,6 +117,7 @@ public class StudentController {
             if (attempt != null) {
                 map.put("attempted", true);
                 map.put("submitted", attempt.get("submitted"));
+                map.put("resultId", attempt.get("resultId"));
                 map.put("marksObtained", attempt.get("marksObtained"));
                 map.put("totalMarksObtained", attempt.get("totalMarks"));
             } else {
@@ -239,6 +240,7 @@ public class StudentController {
         map.put("endTime", e.getEndTime());
         map.put("status", e.getStatus().name());
         map.put("instructions", e.getInstructions());
+        map.put("totalQuestions", examService.countQuestionsForExam(e.getId()));
         return map;
     }
 }

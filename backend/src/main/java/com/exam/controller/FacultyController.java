@@ -49,7 +49,12 @@ public class FacultyController {
     @GetMapping("/dashboard")
     public ResponseEntity<Map<String, Object>> getDashboard(@RequestHeader("Authorization") String authHeader) {
         Long facultyId = getFacultyId(authHeader);
-        return ResponseEntity.ok(examService.getFacultyDashboardStats(facultyId));
+        Map<String, Object> stats = examService.getFacultyDashboardStats(facultyId);
+        List<Map<String, Object>> recentExams = examService.getExamsByFaculty(facultyId).stream()
+                .map(this::examToMap)
+                .collect(Collectors.toList());
+        stats.put("recentExams", recentExams);
+        return ResponseEntity.ok(stats);
     }
 
     // ---- Exams ----
@@ -123,6 +128,45 @@ public class FacultyController {
         Long facultyId = getFacultyId(authHeader);
         examService.deleteExam(id, facultyId);
         return ResponseEntity.ok(Map.of("message", "Exam deleted successfully"));
+    }
+
+    // ---- Exam Questions Management ----
+    @GetMapping("/exams/{examId}/questions")
+    public ResponseEntity<List<Map<String, Object>>> getExamQuestions(@PathVariable Long examId) {
+        List<ExamQuestion> eqs = examQuestionRepository.findByExamIdOrderByQuestionOrderAsc(examId);
+        List<Map<String, Object>> result = eqs.stream().map(eq -> {
+            Map<String, Object> qMap = questionToMap(eq.getQuestion());
+            qMap.put("questionOrder", eq.getQuestionOrder());
+            return qMap;
+        }).collect(Collectors.toList());
+        return ResponseEntity.ok(result);
+    }
+
+    @PostMapping("/exams/{examId}/questions")
+    public ResponseEntity<Map<String, Object>> addQuestionToExam(
+            @PathVariable Long examId,
+            @RequestHeader("Authorization") String authHeader,
+            @RequestBody Map<String, Object> body) {
+        Long facultyId = getFacultyId(authHeader);
+        Long questionId = body.get("questionId") != null ? ((Number) body.get("questionId")).longValue() : null;
+        if (questionId == null) {
+            throw new IllegalArgumentException("questionId is required");
+        }
+        Integer orderIndex = body.get("orderIndex") != null ? ((Number) body.get("orderIndex")).intValue() : null;
+        ExamQuestion eq = examService.addQuestionToExam(examId, questionId, orderIndex, facultyId);
+        Map<String, Object> resp = questionToMap(eq.getQuestion());
+        resp.put("questionOrder", eq.getQuestionOrder());
+        return ResponseEntity.ok(resp);
+    }
+
+    @DeleteMapping("/exams/{examId}/questions/{questionId}")
+    public ResponseEntity<Map<String, String>> removeQuestionFromExam(
+            @PathVariable Long examId,
+            @PathVariable Long questionId,
+            @RequestHeader("Authorization") String authHeader) {
+        Long facultyId = getFacultyId(authHeader);
+        examService.removeQuestionFromExam(examId, questionId, facultyId);
+        return ResponseEntity.ok(Map.of("message", "Question removed from exam"));
     }
 
     // ---- Questions ----
